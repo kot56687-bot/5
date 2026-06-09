@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин одежды - ИС</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        header { background: #1a3a6b; color: white; padding: 15px 20px; }
+        .layout { display: flex; }
+        nav { width: 200px; background: white; min-height: 100vh; border-right: 1px solid #ddd; }
+        nav button { width: 100%; padding: 12px; text-align: left; background: none; border: none; cursor: pointer; font-size: 14px; }
+        nav button:hover { background: #e8eef8; }
+        nav button.active { background: #e8eef8; color: #1a3a6b; font-weight: bold; border-left: 3px solid #1a3a6b; }
+        main { flex: 1; padding: 20px; }
+        .toolbar { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .btn { padding: 8px 15px; border: 1px solid #ccc; background: white; border-radius: 5px; cursor: pointer; }
+        .btn-primary { background: #1a3a6b; color: white; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .overlay.open { display: flex; }
+        .modal { background: white; padding: 20px; border-radius: 10px; width: 400px; }
+        input, select, textarea { width: 100%; padding: 8px; margin: 5px 0 15px; border: 1px solid #ccc; border-radius: 4px; }
+        .toast { position: fixed; bottom: 20px; right: 20px; padding: 10px 20px; background: #4caf50; color: white; border-radius: 5px; display: none; }
+    </style>
+</head>
+<body>
+<header><h1>🛍 Магазин одежды — Информационная система</h1></header>
+<div class="layout">
+    <nav id="nav">
+        <button class="active" onclick="switchTable('products')">📦 Товары</button>
+        <button onclick="switchTable('orders')">🛒 Заказы</button>
+        <button onclick="switchTable('customers')">👥 Клиенты</button>
+    </nav>
+    <main>
+        <div class="toolbar">
+            <h2 id="title">Товары</h2>
+            <button class="btn btn-primary" onclick="openAdd()">+ Добавить</button>
+        </div>
+        <div id="content"></div>
+    </main>
+</div>
+<div id="modal" class="overlay"><div class="modal"><h3 id="modalTitle"></h3><div id="form"></div><button onclick="save()">Сохранить</button><button onclick="closeModal()">Отмена</button></div></div>
+<div id="toast" class="toast"></div>
+<script>
+let currentTable = 'products';
+let editId = null;
+let data = {
+    products: [{id:1,name:'Худи',price:4990,status:'в наличии'}],
+    orders: [{id:1,customer:'Анна',date:'2025-02-10',status:'доставлен',total:8980}],
+    customers: [{id:1,first_name:'Анна',last_name:'Кузнецова',phone:'+79991112233',email:'anna@mail.ru'}]
+};
+function loadData(){ renderTable(); }
+function switchTable(table){ currentTable=table; document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active')); event.target.classList.add('active'); document.getElementById('title').innerText=table==='products'?'Товары':table==='orders'?'Заказы':'Клиенты'; renderTable(); }
+function renderTable(){ let items=data[currentTable]; let html='<table><tr>'; if(currentTable==='products') html+='<th>ID</th><th>Название</th><th>Цена</th><th>Статус</th><th></th>';
+if(currentTable==='orders') html+='<th>ID</th><th>Клиент</th><th>Дата</th><th>Статус</th><th>Сумма</th><th></th>';
+if(currentTable==='customers') html+='<th>ID</th><th>Имя</th><th>Фамилия</th><th>Телефон</th><th>Email</th><th></th>';
+html+='</tr>';
+items.forEach(item=>{ html+='<tr>'; html+=Object.values(item).map(v=>`<td>${v}</td>`).join(''); html+=`<td><button onclick="editItem(${item.id})">✏️</button><button onclick="deleteItem(${item.id})">🗑</button></td></tr>`; });
+html+='</table>'; document.getElementById('content').innerHTML=html||'<p>Нет данных</p>'; }
+function openAdd(){ editId=null; document.getElementById('modalTitle').innerText='Добавить'; let html=''; if(currentTable==='products') html='<input id="name" placeholder="Название"><input id="price" type="number" placeholder="Цена"><select id="status"><option>в наличии</option><option>нет</option></select>';
+if(currentTable==='orders') html='<input id="customer" placeholder="Клиент"><input id="date" type="date"><select id="status"><option>оформлен</option><option>доставлен</option></select><input id="total" type="number" placeholder="Сумма">';
+if(currentTable==='customers') html='<input id="first_name" placeholder="Имя"><input id="last_name" placeholder="Фамилия"><input id="phone" placeholder="Телефон"><input id="email" placeholder="Email">';
+document.getElementById('form').innerHTML=html; document.getElementById('modal').classList.add('open'); }
+function editItem(id){ editId=id; let item=data[currentTable].find(i=>i.id===id); openAdd(); if(currentTable==='products'){ document.getElementById('name').value=item.name; document.getElementById('price').value=item.price; document.getElementById('status').value=item.status; } }
+function save(){ let newItem={}; if(currentTable==='products') newItem={id:editId||Date.now(),name:document.getElementById('name').value,price:parseFloat(document.getElementById('price').value),status:document.getElementById('status').value};
+if(currentTable==='orders') newItem={id:editId||Date.now(),customer:document.getElementById('customer').value,date:document.getElementById('date').value,status:document.getElementById('status').value,total:parseFloat(document.getElementById('total').value)};
+if(currentTable==='customers') newItem={id:editId||Date.now(),first_name:document.getElementById('first_name').value,last_name:document.getElementById('last_name').value,phone:document.getElementById('phone').value,email:document.getElementById('email').value};
+if(editId){ let idx=data[currentTable].findIndex(i=>i.id===editId); data[currentTable][idx]=newItem; } else data[currentTable].push(newItem);
+closeModal(); renderTable(); showToast('Сохранено!'); }
+function deleteItem(id){ if(confirm('Удалить?')){ data[currentTable]=data[currentTable].filter(i=>i.id!==id); renderTable(); showToast('Удалено!'); } }
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+function showToast(msg){ let t=document.getElementById('toast'); t.innerText=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2000); }
+loadData();
+</script>
+</body>
+</html>
